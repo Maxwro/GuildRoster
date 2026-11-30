@@ -180,15 +180,17 @@ function tinted(image, color) {
 
 // Just the guild's banner: Blizzard's banner cloth, border and emblem
 // (render.worldofwarcraft.com/.../guild/tabards/), each in the guild's own colour.
-async function drawCrest(canvas, crest) {
+// cloth: the dark banner behind the border. Blizzard only has that picture for border
+// style 00, so the small crests in the RP list leave it out — then they all look alike.
+async function drawCrest(canvas, crest, cloth = true) {
   const base = crest.emblem.replace(/emblem_[^/]+$/, "");           // the folder with the pictures
   const style = crest.border?.match(/border_(\d+)/)?.[1] ?? "00";   // the guild's border style
 
   const [banner, border, emblem] = await Promise.all([
-    `${base}bg_${style}.png`,
+    cloth ? `${base}bg_${style}.png` : null,
     crest.border,
     crest.emblem,
-  ].map(loadImage));
+  ].map((src) => (src ? loadImage(src) : null)));
 
   const ctx = canvas.getContext("2d");
   if (banner) ctx.drawImage(tinted(banner, crest.backgroundColor), 0, 0);   // the cloth
@@ -405,7 +407,7 @@ function renderRpGuilds() {
   // Each guild's own crest, drawn the same way as the big one at the top
   for (const [g] of shown) {
     const canvas = g.crest?.emblem && $(`#rp-body canvas[data-slug="${g.slug}"]`);
-    if (canvas) drawCrest(canvas, g.crest);
+    if (canvas) drawCrest(canvas, g.crest, false);
   }
 }
 
