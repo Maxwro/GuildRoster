@@ -131,20 +131,11 @@ function renderGuild() {
 
   if (g.crest) drawCrest($("#guild-crest"), g.crest);
 
-  // Class breakdown
+  // Classes, largest first (used for the roster's class filter)
   const counts = {};
   members.forEach((m) => (counts[m.className] = (counts[m.className] || 0) + 1));
   const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
-  const most = sorted[0][1];
-  $("#class-bars").innerHTML = sorted.map(([cls, n]) => `
-    <div class="class-row" style="--class:${CLASS_COLORS[cls]}">
-      <div class="line">
-        <span class="portrait">${img(classIcon(cls))}</span>
-        <span style="color:${CLASS_COLORS[cls]}">${cls}</span>
-        <span class="n num">${n}</span>
-      </div>
-      ${bar(n, most)}
-    </div>`).join("");
+  // (the class breakdown itself is in the Stats tab)
 
   // Class filter: text links with each class's icon and colour
   $("#class-filter").innerHTML = ["All", ...sorted.map(([cls]) => cls)].map((cls) => cls === "All"
