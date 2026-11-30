@@ -155,6 +155,7 @@ function renderGuild() {
 
   renderRoster();
   renderRpGuilds();
+  renderStats();
 }
 
 // ---------- Guild crest ----------
@@ -262,6 +263,125 @@ function places() {
   // (the same order as sorting the roster by level, see compare)
   return new Map(order.map((m, i) => [m.slug, i + 1]));
 }
+
+// ===================== Stats tab =====================
+// Role colours: checked for colour-blind readers (blue / green / rose) against the dark page
+const ROLE_COLORS = { Tank: "#3d8be8", Healer: "#4fb065", DPS: "#c8507f", "No talents yet": "#4a4134" };
+const HEALER_SPECS = new Set(["Discipline", "Holy", "Restoration"]);
+const SECONDARY_PROFS = new Set(["Cooking", "Fishing", "First Aid"]);
+
+// A member's role, from the talent tree with the most points
+function roleOf(m) {
+  const trees = window.ARMORY_TALENTS?.[m.classId] ?? [];
+  let best = null, most = 0;
+  for (const [specId, t] of Object.entries(m.talents ?? {}))
+    if (t.points > most) { most = t.points; best = trees.find((tr) => String(tr.id) === specId); }
+  if (!best) return "No talents yet";
+  if (best.name === "Protection") return "Tank";   // Warrior or Paladin
+  if (best.name === "Feral Combat") {
+    // Feral: tank or cat? The two bear-only defence talents decide it
+    const tankNodes = new Set(best.nodes.filter((n) => /Thick Hide|Feral Instinct/.test(n.name)).map((n) => String(n.id)));
+    const picks = m.talents[best.id]?.picks ?? {};
+    return Object.keys(picks).some((id) => tankNodes.has(id) && picks[id] > 0) ? "Tank" : "DPS";
+  }
+  if (HEALER_SPECS.has(best.name)) return "Healer";
+  return "DPS";
+}
+
+const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
+
+// A ring chart: one arc per part, a 2px gap between arcs, the total in the middle
+function donut(parts, caption) {
+  const total = parts.reduce((s, p) => s + p.n, 0);
+  const R = 62, C = 2 * Math.PI * R;
+  const used = parts.filter((p) => p.n > 0);
+  const gap = used.length > 1 ? 2 : 0;
+  let start = 0;
+  const arcs = used.map((p) => {
+    const len = (p.n / total) * C;
+    const arc = `<circle class="arc" data-name="${p.name}" data-tip="<b>${p.name}</b> · ${p.n} (${pct(p.n, total)}%)"
+      r="${R}" cx="80" cy="80" fill="none" stroke="${p.color}" stroke-width="24"
+      stroke-dasharray="${Math.max(len - gap, 0.5)} ${C}" stroke-dashoffset="${-start}"></circle>`;
+    start += len;
+    return arc;
+  }).join("");
+  return `
+    <svg class="donut" viewBox="0 0 160 160" role="img" aria-label="${caption}: ${used.map((p) => `${p.name} ${p.n}`).join(", ")}">
+      <g transform="rotate(-90 80 80)">${arcs}</g>
+      <text x="80" y="80" class="donut-n">${total}</text>
+      <text x="80" y="98" class="donut-cap">${caption}</text>
+    </svg>`;
+}
+
+// The list beside a ring: colour, (icon), name, count and share — the numbers behind the chart
+function legend(parts, withIcon) {
+  const total = parts.reduce((s, p) => s + p.n, 0);
+  return `<ul class="legend">${parts.filter((p) => p.n > 0).map((p) => `
+    <li data-name="${p.name}" data-tip="<b>${p.name}</b> · ${p.n} (${pct(p.n, total)}%)">
+      <span class="swatch" style="background:${p.color}"></span>
+      ${withIcon ? `<span class="portrait">${img(classIcon(p.name))}</span>` : ""}
+      <span class="lname">${p.name}</span>
+      <span class="lnum num">${p.n}</span><span class="lpct">${pct(p.n, total)}%</span>
+    </li>`).join("")}</ul>`;
+}
+
+function renderStats() {
+  // Roles
+  const roles = { Tank: 0, Healer: 0, DPS: 0, "No talents yet": 0 };
+  members.forEach((m) => roles[roleOf(m)]++);
+  const roleParts = Object.entries(roles).map(([name, n]) => ({ name, n, color: ROLE_COLORS[name] }));
+  $("#stat-roles").innerHTML = donut(roleParts, "members") + legend(roleParts, false);
+
+  // Classes: the game's own class colours, largest first
+  const counts = {};
+  members.forEach((m) => (counts[m.className] = (counts[m.className] || 0) + 1));
+  const classParts = Object.entries(counts).sort((a, b) => b[1] - a[1])
+    .map(([name, n]) => ({ name, n, color: CLASS_COLORS[name] || "#888" }));
+  $("#stat-classes").innerHTML = donut(classParts, "members") + legend(classParts, true);
+
+  // Professions: too many for a ring, so ranked bars (primary and secondary apart)
+  const profs = {};
+  members.forEach((m) => (m.professions ?? []).forEach((p) => {
+    const e = (profs[p.name] ??= { n: 0, maxed: 0 });
+    e.n++;
+    if (p.max && p.skill >= p.max && p.max >= 300) e.maxed++;
+  }));
+  const bars = (secondary) => {
+    const group = Object.entries(profs).filter(([name]) => SECONDARY_PROFS.has(name) === secondary);
+    const most = Math.max(1, ...group.map(([, e]) => e.n)); // each column measured against its own biggest
+    return group.sort((a, b) => b[1].n - a[1].n).map(([name, e]) => `
+      <div class="pbar" data-tip="<b>${name}</b> · ${e.n} members · ${e.maxed} at 300">
+        <span class="pname">${name}</span>
+        <span class="ptrack"><span class="pfill" style="width:${(e.n / most) * 100}%"></span></span>
+        <span class="pnum num">${e.n}</span>
+      </div>`).join("");
+  };
+  $("#stat-profs").innerHTML = `
+    <div><h4 class="prof-head">Primary</h4>${bars(false)}</div>
+    <div><h4 class="prof-head">Secondary</h4>${bars(true)}</div>`;
+}
+
+// Hover: a small tooltip, and the hovered part stands out in its ring
+(function chartHover() {
+  const tip = $("#chart-tip");
+  const panel = $("#tab-stats");
+  panel.addEventListener("mousemove", (e) => {
+    const el = e.target.closest("[data-tip]");
+    if (!el) { tip.hidden = true; panel.querySelectorAll(".dim").forEach((x) => x.classList.remove("dim")); return; }
+    tip.innerHTML = el.dataset.tip;
+    tip.hidden = false;
+    const box = panel.getBoundingClientRect();
+    tip.style.left = `${e.clientX - box.left + 14}px`;
+    tip.style.top = `${e.clientY - box.top + 14}px`;
+    const card = el.closest(".stat-card");
+    const name = el.dataset.name;
+    card.querySelectorAll(".arc, .legend li").forEach((x) => x.classList.toggle("dim", !!name && x.dataset.name !== name));
+  });
+  panel.addEventListener("mouseleave", () => {
+    tip.hidden = true;
+    panel.querySelectorAll(".dim").forEach((x) => x.classList.remove("dim"));
+  });
+})();
 
 // "8th biggest RP guild in EU" under the guild name; clicking it scrolls down to the list
 function rpPlaceLine() {

@@ -420,3 +420,50 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
   .roster .who { gap: 7px; }
   .roster .surname { display: block; }
 }
+
+/* ===== Stats tab: role and class rings, profession bars ===== */
+.stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 10px; position: relative; }
+.stat-card { border: 1px solid var(--gold-line); padding: 18px 20px 16px; background: rgba(0, 0, 0, .18); }
+.stat-card.wide { grid-column: 1 / -1; }
+.stat-title { font-family: "Cinzel", serif; font-weight: 600; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+.stat-note { margin-top: 12px; color: var(--faint); font-size: 12px; font-style: italic; }
+
+.donut-wrap { display: flex; align-items: center; gap: 22px; }
+.donut { width: 170px; height: 170px; flex-shrink: 0; overflow: visible; }
+.donut .arc { transition: opacity .15s; cursor: default; }
+.donut .arc:hover { stroke-width: 28; }
+.donut-n { text-anchor: middle; fill: var(--ink); font-family: "Cinzel", serif; font-size: 26px; font-weight: 600; }
+.donut-cap { text-anchor: middle; fill: var(--muted); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+
+.legend { list-style: none; flex: 1; min-width: 0; }
+.legend li { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; transition: opacity .15s; }
+.legend .swatch { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.legend .portrait img { width: 18px; height: 18px; border-radius: 50%; display: block; }
+.legend .lname { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.legend .lnum { color: var(--ink); width: 30px; text-align: right; }
+.legend .lpct { color: var(--faint); width: 38px; text-align: right; font-size: 12px; }
+.dim { opacity: .3; }
+
+.prof-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 40px; }
+.prof-head { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--faint); font-weight: 500; margin-bottom: 8px; }
+.pbar { display: grid; grid-template-columns: 120px 1fr 34px; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; }
+.ptrack { height: 10px; background: rgba(255, 255, 255, .04); }
+.pfill { display: block; height: 100%; background: var(--gold); border-radius: 0 4px 4px 0; }
+.pbar:hover .pfill { background: var(--gold-hi); }
+.pnum { text-align: right; }
+
+.chart-tip { position: absolute; z-index: 30; pointer-events: none; background: #17110b; border: 1px solid var(--gold-line);
+  padding: 6px 10px; font-size: 13px; white-space: nowrap; box-shadow: 0 6px 18px rgba(0, 0, 0, .6); }
+.chart-tip b { color: var(--gold-hi); font-weight: 600; }
+#tab-stats { position: relative; }
+
+@media (max-width: 860px) {
+  .stats-grid, .prof-cols { grid-template-columns: 1fr; }
+  .donut-wrap { flex-direction: column; align-items: stretch; }
+  .donut { margin: 0 auto; }
+  .pbar { grid-template-columns: 100px 1fr 30px; }
+  /* three or four tabs must fit a phone: smaller letters, tighter gaps */
+  .tabs { gap: 10px; flex-wrap: wrap; }
+  .tab { font-size: 13px; letter-spacing: .12em; }
+  .tab + .tab::before { margin-right: 10px; }
+}

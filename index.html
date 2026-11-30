@@ -36,6 +36,7 @@
         <nav class="tabs">
           <button class="tab active" data-tab="roster">Roster</button>
           <button class="tab" data-tab="rp" id="rp-tab" hidden>RP Guilds</button>
+          <button class="tab" data-tab="stats">Stats</button>
         </nav>
 
         <section id="tab-roster" class="panel active">
@@ -73,6 +74,27 @@
           </table>
         </div>
         <p class="rp-note">EU guilds on the Roleplay ruleset that this page knows about. Member counts are the real ones from Blizzard, checked every hour.</p>
+        </section>
+
+        <!-- Stats: roles, classes and professions across the guild, drawn by app.js -->
+        <section id="tab-stats" class="panel">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h3 class="stat-title">Roles</h3>
+              <div id="stat-roles" class="donut-wrap"></div>
+              <p class="stat-note">From each member's talents: the tree with the most points. Feral druids count as tanks if they have Thick Hide or Feral Instinct.</p>
+            </div>
+            <div class="stat-card">
+              <h3 class="stat-title">Classes</h3>
+              <div id="stat-classes" class="donut-wrap"></div>
+            </div>
+            <div class="stat-card wide">
+              <h3 class="stat-title">Professions</h3>
+              <div id="stat-profs" class="prof-cols"></div>
+              <p class="stat-note">How many members have each profession. Hover a bar to see how many have maxed it.</p>
+            </div>
+          </div>
+          <div id="chart-tip" class="chart-tip" hidden></div>
         </section>
       </section>
     </section>
