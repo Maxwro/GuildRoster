@@ -129,7 +129,7 @@ function renderGuild() {
     $("#guild-tabs").scrollIntoView({ behavior: "smooth" });
   });
 
-  if (g.crest) drawCrest($("#guild-crest"), g.crest);
+  if (g.crest) drawCrest($("#guild-crest"), g.crest, false);
 
   // Classes, largest first (used for the roster's class filter)
   const counts = {};
@@ -181,7 +181,7 @@ function tinted(image, color) {
 // Just the guild's banner: Blizzard's banner cloth, border and emblem
 // (render.worldofwarcraft.com/.../guild/tabards/), each in the guild's own colour.
 // cloth: the dark banner behind the border. Blizzard only has that picture for border
-// style 00, so the small crests in the RP list leave it out — then they all look alike.
+// style 00, so every crest on the page leaves it out — then they all look alike.
 async function drawCrest(canvas, crest, cloth = true) {
   const base = crest.emblem.replace(/emblem_[^/]+$/, "");           // the folder with the pictures
   const style = crest.border?.match(/border_(\d+)/)?.[1] ?? "00";   // the guild's border style
