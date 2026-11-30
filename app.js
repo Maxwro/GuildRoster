@@ -282,10 +282,17 @@ function renderRpGuilds() {
   $("#rp-body").innerHTML = shown.map(([g, n]) => `
     <tr class="${g.slug === DATA.guild.slug ? "ours" : ""}">
       <td class="place ${n <= 3 ? `top top-${n}` : ""}">${placeLabel(n)}</td>
-      <td><div class="who"><span class="portrait">${img(banner(g.faction))}</span><span class="gname">${g.name}</span></div></td>
+      <td><div class="who">${g.crest?.emblem
+        ? `<canvas class="rp-crest" data-slug="${g.slug}" width="179" height="210"></canvas>`
+        : `<span class="portrait">${img(banner(g.faction))}</span>`}<span class="gname">${g.name}</span></div></td>
       <td class="hide-sm">${g.faction ?? ""}</td>
       <td class="num">${g.members}</td>
     </tr>`).join("");
+  // Each guild's own crest, drawn the same way as the big one at the top
+  for (const [g] of shown) {
+    const canvas = g.crest?.emblem && $(`#rp-body canvas[data-slug="${g.slug}"]`);
+    if (canvas) drawCrest(canvas, g.crest);
+  }
 }
 
 // 1st, 2nd and 3rd get a big number with small raised letters; the rest a plain number

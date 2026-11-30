@@ -165,26 +165,37 @@ console.log(`${guild.name}: ${roster.members.length} members (guild list is ${ro
 // =========================================================
 // 2. Things that almost never change — from the cache, or downloaded once a day
 // =========================================================
-async function downloadStatic() {
-  console.log("Downloading mounts, achievements, classes and the crest (once a day)...");
-
-  // Guild crest: grey pictures the page colours in. Forever's image server sometimes
-  // refuses them, so we use Retail's identical copies when those load.
-  async function crestImage(part) {
-    const media = await api(part?.media?.key?.href ?? "");
-    const url = media?.assets?.[0]?.value;
+// A guild's crest: grey pictures the page colours in. Forever's image server sometimes
+// refuses them, so we use Retail's identical copies when those load.
+// (Many guilds share an emblem or border, so each picture is looked up only once per run.)
+const crestImages = new Map();
+async function crestImage(part) {
+  const href = part?.media?.key?.href;
+  if (!href) return null;
+  if (!crestImages.has(href)) crestImages.set(href, (async () => {
+    const url = (await api(href))?.assets?.[0]?.value;
     if (!url) return null;
     const retail = url.replace(`/forever-${REGION}/`, `/${REGION}/`);
     return (await imageLoads(retail)) ? retail : url;
-  }
-  const rgba = (c) => (c?.rgba ? [c.rgba.r, c.rgba.g, c.rgba.b, c.rgba.a] : null);
-  const crest = guild.crest ? {
-    emblem: await crestImage(guild.crest.emblem),
-    emblemColor: rgba(guild.crest.emblem?.color),
-    border: await crestImage(guild.crest.border),
-    borderColor: rgba(guild.crest.border?.color),
-    backgroundColor: rgba(guild.crest.background?.color),
-  } : null;
+  })());
+  return crestImages.get(href);
+}
+const rgba = (c) => (c?.rgba ? [c.rgba.r, c.rgba.g, c.rgba.b, c.rgba.a] : null);
+async function crestOf(g) {
+  if (!g?.crest) return null;
+  return {
+    emblem: await crestImage(g.crest.emblem),
+    emblemColor: rgba(g.crest.emblem?.color),
+    border: await crestImage(g.crest.border),
+    borderColor: rgba(g.crest.border?.color),
+    backgroundColor: rgba(g.crest.background?.color),
+  };
+}
+
+async function downloadStatic() {
+  console.log("Downloading mounts, achievements, classes and the crest (once a day)...");
+
+  const crest = await crestOf(guild);
 
   // Class + race names
   const classes = await api("/data/wow/playable-class/index", "static");
@@ -504,7 +515,8 @@ await pool(newItemIds, 8, async (id) => {
 // each guild's roster. Checked once an hour — guild lists change slowly.
 // =========================================================
 let rpGuilds = FULL ? null : cache?.rpGuilds;
-if (!rpGuilds || Date.now() - rpGuilds.savedAt > 3600 * 1000) {
+// (also when the saved list is from before crests were added)
+if (!rpGuilds || Date.now() - rpGuilds.savedAt > 3600 * 1000 || !("crest" in (rpGuilds.list[0] ?? {}))) {
   let slugs = [];
   try { slugs = JSON.parse(fs.readFileSync(path.join(HERE, "rp-guilds.json"), "utf8")).guilds; } catch {}
   slugs = [...new Set([GUILD, ...slugs])];
@@ -512,7 +524,8 @@ if (!rpGuilds || Date.now() - rpGuilds.savedAt > 3600 * 1000) {
     const g = slug === GUILD ? guild : await api(`/data/wow/guild/${slug}`);
     if (!g || !/roleplay/i.test(g.ruleset?.name ?? "")) return null; // gone, or not an RP guild
     const r = slug === GUILD ? roster : await api(`/data/wow/guild/${slug}/roster`);
-    return { name: g.name, slug: g.slug, faction: g.faction?.name, members: r?.members?.length ?? g.member_count ?? 0 };
+    const crest = slug === GUILD ? stat.crest : await crestOf(g);
+    return { name: g.name, slug: g.slug, faction: g.faction?.name, members: r?.members?.length ?? g.member_count ?? 0, crest };
   });
   rpGuilds = { savedAt: Date.now(), list: found.filter(Boolean).sort((a, b) => b.members - a.members) };
   console.log(`RP guilds: ${rpGuilds.list.length} of ${slugs.length} checked`);
