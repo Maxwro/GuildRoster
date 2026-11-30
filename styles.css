@@ -224,6 +224,11 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
 .roster th[data-arrow]::after { content: attr(data-arrow); margin-left: 6px; color: var(--gold); }
 .roster td { padding: 8px 12px; border-bottom: 1px dotted var(--gold-dots); }
 .roster tbody tr { cursor: pointer; }
+/* Biggest RP guilds: not clickable; our own guild in gold */
+.rp-guilds tbody tr { cursor: default; }
+.rp-guilds tr.ours { background: rgba(212, 169, 78, .08); }
+.rp-guilds tr.ours .gname { color: var(--gold); font-weight: 600; }
+.rp-note { margin-top: 10px; color: var(--faint); font-size: 12px; font-style: italic; }
 .roster tbody tr:hover { background: rgba(212, 169, 78, .06); }
 .roster .place { width: 1%; text-align: center; color: var(--faint); white-space: nowrap; }
 /* 1st, 2nd and 3rd: blocky sports-style numbers in gold, silver and bronze,

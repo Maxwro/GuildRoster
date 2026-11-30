@@ -148,6 +148,7 @@ function renderGuild() {
        </button>`).join("");
 
   renderRoster();
+  renderRpGuilds();
 }
 
 // ---------- Guild crest ----------
@@ -254,6 +255,24 @@ function places() {
   const order = [...members].sort(byLevel);
   // (the same order as sorting the roster by level, see compare)
   return new Map(order.map((m, i) => [m.slug, i + 1]));
+}
+
+// Biggest RP guilds in EU (top 10). Our own guild is highlighted, and if it isn't
+// in the top 10 it's shown underneath with its real place.
+function renderRpGuilds() {
+  const list = DATA.rpGuilds ?? [];
+  $("#rp-section").hidden = list.length < 2;
+  const ours = list.findIndex((g) => g.slug === DATA.guild.slug);
+  const shown = list.slice(0, 10).map((g, i) => [g, i + 1]);
+  if (ours >= 10) shown.push([list[ours], ours + 1]);
+  const banner = (faction) => ICON_URL + (faction === "Horde" ? "inv_bannerpvp_01.jpg" : "inv_bannerpvp_02.jpg");
+  $("#rp-body").innerHTML = shown.map(([g, n]) => `
+    <tr class="${g.slug === DATA.guild.slug ? "ours" : ""}">
+      <td class="place ${n <= 3 ? `top top-${n}` : ""}">${placeLabel(n)}</td>
+      <td><div class="who"><span class="portrait">${img(banner(g.faction))}</span><span class="gname">${g.name}</span></div></td>
+      <td class="hide-sm">${g.faction ?? ""}</td>
+      <td class="num">${g.members}</td>
+    </tr>`).join("");
 }
 
 // 1st, 2nd and 3rd get a big number with small raised letters; the rest a plain number
