@@ -124,7 +124,10 @@ function renderGuild() {
     <div class="sub-facts">${gm ? `Guild Master ${fullName(gm)} · ` : ""}Founded ${niceDate(g.created)}</div>
     ${rpPlaceLine()}`;
   // (a button, not a #link: the part after # in the address picks a character)
-  $("#rp-jump")?.addEventListener("click", () => $("#rp-section").scrollIntoView({ behavior: "smooth" }));
+  $("#rp-jump")?.addEventListener("click", () => {
+    openTab("rp");
+    $("#guild-tabs").scrollIntoView({ behavior: "smooth" });
+  });
 
   if (g.crest) drawCrest($("#guild-crest"), g.crest);
 
@@ -274,7 +277,7 @@ function rpPlaceLine() {
 // in the top 10 it's shown underneath with its real place.
 function renderRpGuilds() {
   const list = DATA.rpGuilds ?? [];
-  $("#rp-section").hidden = list.length < 2;
+  $("#rp-tab").hidden = list.length < 2;
   const ours = list.findIndex((g) => g.slug === DATA.guild.slug);
   const shown = list.slice(0, 10).map((g, i) => [g, i + 1]);
   if (ours >= 10) shown.push([list[ours], ours + 1]);
@@ -842,14 +845,16 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest(".search")) $("#results").hidden = true;
 });
 
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    document.querySelectorAll(".tab, .panel").forEach((el) => el.classList.remove("active"));
-    tab.classList.add("active");
-    $(`#tab-${tab.dataset.tab}`).classList.add("active");
-    growBars();
-  });
-});
+// Tabs: each .tab-group (guild page, character page) switches only its own tabs and panels
+function openTab(name) {
+  const tab = document.querySelector(`.tab[data-tab="${name}"]`);
+  const group = tab.closest(".tab-group");
+  group.querySelectorAll(":scope > .tabs .tab, :scope > .panel").forEach((el) => el.classList.remove("active"));
+  tab.classList.add("active");
+  $(`#tab-${name}`).classList.add("active");
+  growBars();
+}
+document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => openTab(tab.dataset.tab)));
 
 $("#mount-filters").addEventListener("click", (e) => {
   const link = e.target.closest("button[data-filter]");

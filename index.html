@@ -31,8 +31,14 @@
         <div id="class-bars" class="class-list"></div>
       </section>
 
-      <section class="section">
-        <h2 class="section-title"><span>Roster</span></h2>
+      <!-- Roster and Biggest RP Guilds share one spot: two tabs, like on the character pages -->
+      <section class="section tab-group" id="guild-tabs">
+        <nav class="tabs">
+          <button class="tab active" data-tab="roster">Roster</button>
+          <button class="tab" data-tab="rp" id="rp-tab" hidden>RP Guilds</button>
+        </nav>
+
+        <section id="tab-roster" class="panel active">
         <div class="controls">
           <div id="class-filter" class="textlinks"></div>
         </div>
@@ -53,11 +59,11 @@
             <tbody id="roster-body"></tbody>
           </table>
         </div>
-      </section>
+        </section>
 
-      <!-- Biggest RP guilds in EU: names from rp-guilds.json, member counts from Blizzard -->
-      <section class="section" id="rp-section" hidden>
-        <h2 class="section-title"><span>Biggest RP Guilds</span></h2>
+        <!-- Biggest RP guilds in EU: names from rp-guilds.json, member counts from Blizzard -->
+        <section id="tab-rp" class="panel">
+        <h2 class="section-title"><span>Biggest RP Guilds in EU</span></h2>
         <div class="table-wrap">
           <table class="roster rp-guilds">
             <thead>
@@ -67,6 +73,7 @@
           </table>
         </div>
         <p class="rp-note">EU guilds on the Roleplay ruleset that this page knows about. Member counts are the real ones from Blizzard, checked every hour.</p>
+        </section>
       </section>
     </section>
 
@@ -79,7 +86,7 @@
       <!-- Filled by app.js when Blizzard has no profile for this character -->
       <p id="no-profile" class="notice" hidden></p>
 
-      <div id="char-tabs">
+      <div id="char-tabs" class="tab-group">
         <nav class="tabs">
           <button class="tab active" data-tab="character">Character</button>
           <button class="tab" data-tab="talents">Talents</button>
