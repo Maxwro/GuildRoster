@@ -121,7 +121,10 @@ function renderGuild() {
       <b>${members.length}</b> members ${sep} highest level <b>${Math.max(...levels)}</b> ${sep}
       average <b>${avg}</b> ${sep} <b>${onlineToday}</b> online in the last day
     </div>
-    <div class="sub-facts">${gm ? `Guild Master ${fullName(gm)} · ` : ""}Founded ${niceDate(g.created)}</div>`;
+    <div class="sub-facts">${gm ? `Guild Master ${fullName(gm)} · ` : ""}Founded ${niceDate(g.created)}</div>
+    ${rpPlaceLine()}`;
+  // (a button, not a #link: the part after # in the address picks a character)
+  $("#rp-jump")?.addEventListener("click", () => $("#rp-section").scrollIntoView({ behavior: "smooth" }));
 
   if (g.crest) drawCrest($("#guild-crest"), g.crest);
 
@@ -255,6 +258,16 @@ function places() {
   const order = [...members].sort(byLevel);
   // (the same order as sorting the roster by level, see compare)
   return new Map(order.map((m, i) => [m.slug, i + 1]));
+}
+
+// "8th biggest RP guild in EU" under the guild name; clicking it scrolls down to the list
+function rpPlaceLine() {
+  const list = DATA.rpGuilds ?? [];
+  const n = list.findIndex((g) => g.slug === DATA.guild.slug) + 1;
+  if (!n || list.length < 2) return "";
+  const end = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" }[n % 10] ?? "th");
+  const words = n === 1 ? "The biggest" : `${n}${end} biggest`;
+  return `<button id="rp-jump" class="rp-jump">${words} RP guild in ${DATA.region.toUpperCase()} ›</button>`;
 }
 
 // Biggest RP guilds in EU (top 10). Our own guild is highlighted, and if it isn't
