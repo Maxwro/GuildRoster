@@ -62,10 +62,20 @@
         <section id="tab-silly" class="panel">
           <h2 class="section-title"><span>Silly Leaderboard</span></h2>
           <div class="controls">
-            <div id="silly-cats" class="textlinks">
-              <button class="active" data-cat="deaths">Deaths</button>
-              <button data-cat="fish">Fishing</button>
-              <button data-cat="critters">Critters</button>
+            <div class="silly-pick">
+              <div id="silly-cats" class="textlinks">
+                <button class="active" data-cat="deaths">Deaths</button>
+                <button data-cat="fish">Fishing</button>
+                <button data-cat="critters">Critters</button>
+              </div>
+              <!-- Sub-categories, shown under Deaths -->
+              <div id="silly-subs" class="textlinks silly-subs">
+                <button class="active" data-sub="deaths">Total</button>
+                <button data-sub="falling">Fell to their death</button>
+                <button data-sub="drowning">Drowned</button>
+                <button data-sub="fire">Fire &amp; lava</button>
+                <button data-sub="fatigue">Swam too far out</button>
+              </div>
             </div>
             <div class="search silly-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
@@ -79,7 +89,6 @@
             </table>
           </div>
           <p id="silly-note" class="rp-note"></p>
-          <div id="silly-extra" class="stats-grid silly-extra"></div>
         </section>
 
         <!-- Biggest RP guilds in EU: names from rp-guilds.json, member counts from Blizzard -->
