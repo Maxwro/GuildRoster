@@ -592,18 +592,15 @@ function renderCrafters() {
     : q ? `<span class="muted">Pick a recipe from the list as you type.</span>`
     : `<b>${have.length}</b> members have ${crafterProf}, highest skill first.`;
 
-  let place = 0;
-  $("#crafter-body").innerHTML = shown.map((x, i) => {
-    if (i === 0 || x.p.skill < shown[i - 1].p.skill) place = i + 1;
+  $("#crafter-body").innerHTML = shown.map((x) => {
     const known = x.p.recipes?.length ?? 0;
     return `
       <tr data-slug="${x.m.slug}">
-        <td class="place ${place <= 3 ? `top top-${place}` : ""}">${placeLabel(place)}</td>
         <td><div class="who">${portrait(x.m)}<span class="cname" style="color:${colorOf(x.m)}">${x.m.name} <span class="surname">${x.m.surname}</span></span></div></td>
         <td class="skill-cell"><span class="num">${x.p.skill} / ${x.p.max}</span>${bar(x.p.skill, x.p.max)}</td>
         <td class="hide-sm num">${book.length ? `${known} of ${book.length}` : "—"}</td>
       </tr>`;
-  }).join("") || `<tr class="empty"><td colspan="4">Nobody yet</td></tr>`;
+  }).join("") || `<tr class="empty"><td colspan="3">Nobody yet</td></tr>`;
   growBars();
 }
 
