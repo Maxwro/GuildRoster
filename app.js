@@ -1027,7 +1027,9 @@ $("#tab-achievements").addEventListener("click", (e) => {
 // options.keep = true: redraw with fresh data but stay where you are (used by the live refresh)
 function route(options) {
   const keep = options?.keep === true;
-  const slug = location.hash.slice(1);
+  // Browsers turn letters like ñ or ë in the address into %C3%B1 etc. — turn them back
+  let slug = location.hash.slice(1);
+  try { slug = decodeURIComponent(slug); } catch { /* not encoded */ }
   current = members.find((m) => m.slug === slug) || null;
   if (!keep) {
     achCat = null; // a new character starts on the achievement overview
