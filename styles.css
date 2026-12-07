@@ -506,3 +506,4 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
 .recipe-find { width: 240px; }
 #crafter-head th[hidden] { display: none; }
 @media (max-width: 860px) { .recipe-find { width: 100%; } }
+.recipe .unsure { color: var(--gold); margin-left: 1px; cursor: help; }

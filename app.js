@@ -702,7 +702,7 @@ function renderRecipes(m) {
       ${rs.map((r) => `
         <a class="recipe ${known.has(r.id) ? "" : "missing"}" href="${wowheadLink(r)}" target="_blank" rel="noopener">
           <span class="rname">${r.name}</span>
-          <span class="rhow">${r.how.join(", ")}${r.skill ? ` <span class="rskill">${r.how.length ? "· " : ""}skill ${r.skill}</span>` : ""}</span>
+          <span class="rhow">${r.how.join(", ")}${r.skill ? ` <span class="rskill">${r.how.length ? "· " : ""}skill ${r.skill}${r.unsure ? `<span class="unsure" title="Not confirmed yet: no recipe item to check this number against">?</span>` : ""}</span>` : ""}</span>
         </a>`).join("")}
     </div>`).join("") : `<div class="empty">${find ? `No recipe matches “${find}”.` : "Nothing here."}</div>`;
 }
