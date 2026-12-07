@@ -44,6 +44,14 @@ const STATIC_MAX_HOURS = 24; // how often mounts, achievements etc. are download
 let mountSources = {};
 try { mountSources = JSON.parse(fs.readFileSync(path.join(HERE, "mount-sources.json"), "utf8")); } catch { /* no file: no sources */ }
 
+// Which recipes are really in Forever, and how to learn each one. Also hand-kept: made by
+// matching Blizzard's recipe lists with Wowhead's Forever profession pages (Dec 2026).
+// { blizzardRecipeId: { name, spell (Wowhead spell id), how: ["Trainer · 50s", "Drop", ...], skill } }
+// Blizzard's lists also hold old Season of Discovery recipes and some that aren't in the game;
+// anything missing from this file is left out.
+let recipeSources = {};
+try { recipeSources = JSON.parse(fs.readFileSync(path.join(HERE, "recipe-sources.json"), "utf8")); } catch { /* no file: no recipes */ }
+
 // ---------- The cache from last time (if any) ----------
 let cache = null;
 try { cache = JSON.parse(fs.readFileSync(CACHE_FILE, "utf8")); } catch { /* first run */ }
@@ -257,7 +265,24 @@ async function downloadStatic() {
     };
   });
 
-  return { savedAt: Date.now(), crest, className, raceName, mounts, achTree, achievements };
+  const recipes = await downloadRecipes();
+  return { savedAt: Date.now(), crest, className, raceName, mounts, achTree, achievements, recipes };
+}
+
+// Every recipe of every profession: [{ id, name, recipes: [{ id, name, cat }] }]
+async function downloadRecipes() {
+  console.log("Downloading the recipe lists (once a day)...");
+  const index = await api("/data/wow/profession/index", "static");
+  const book = await pool(index?.professions ?? [], 4, async (p) => {
+    const prof = await api(`/data/wow/profession/${p.id}`, "static");
+    const recipes = [];
+    for (const tier of prof?.skill_tiers ?? []) {
+      const t = await api(tier.key.href);
+      for (const c of t?.categories ?? []) for (const r of c.recipes ?? []) recipes.push({ id: r.id, name: r.name, cat: c.name });
+    }
+    return { id: p.id, name: p.name, recipes };
+  });
+  return book.filter(p => p.recipes.length);
 }
 
 // Every class's three talent trees, as the game lays them out:
@@ -304,6 +329,7 @@ async function downloadTalents() {
 
 const stat = staticFresh ? cache.static : await downloadStatic();
 stat.talents ??= await downloadTalents(); // also fills it in for a cache made before talents existed
+stat.recipes ??= await downloadRecipes(); // the same for recipes
 
 // =========================================================
 // 3. Every member — only re-downloaded in full if they've logged out since last time
@@ -372,7 +398,12 @@ async function downloadDetails(slug) {
   ]);
   const prof = (p) => {
     const tier = p.tiers?.[0] ?? p;
-    return { name: p.profession?.name ?? "?", skill: tier.skill_points ?? 0, max: tier.max_skill_points ?? 0 };
+    return {
+      name: p.profession?.name ?? "?",
+      skill: tier.skill_points ?? 0,
+      max: tier.max_skill_points ?? 0,
+      recipes: (tier.known_recipes ?? []).map(r => r.id).filter(id => recipeSources[id]), // only real Forever recipes
+    };
   };
   return {
     equipment: (equip?.equipped_items ?? []).map(i => ({
@@ -440,8 +471,8 @@ const members = await pool(roster.members, 6, async (m) => {
   // Same last login as last time: reuse gear, mounts, stats and professions —
   // but always fetch achievements fresh, so new ones show up as fast as possible
   const old = previous[slug];
-  // (old.talents / old.silly: characters saved before those pages existed get one full download)
-  if (old?.hasProfile && old.lastLogin === fromProfile.lastLogin && old.equipment && old.talents && old.silly) {
+  // (old.talents / old.silly / recipes: characters saved before those pages existed get one full download)
+  if (old?.hasProfile && old.lastLogin === fromProfile.lastLogin && old.equipment && old.talents && old.silly && old.professions?.every(p => p.recipes)) {
     count.unchanged++;
     const ach = await api(`/profile/wow/character/${slug}/achievements`);
     return { ...old, ...base, ...fromProfile, ...(ach ? { achievements: achievementProgress(ach) } : {}) };
@@ -566,6 +597,10 @@ const data = {
   },
   members,
   mounts: stat.mounts.map(m => ({ ...m, how: mountSources[m.id]?.how ?? null })),
+  // Professions with their real Forever recipes: [{ name, recipes: [{ id, name, cat, spell, how, skill }] }]
+  recipeBook: stat.recipes
+    .map(p => ({ name: p.name, recipes: p.recipes.filter(r => recipeSources[r.id]).map(r => ({ ...r, ...recipeSources[r.id], name: r.name })) }))
+    .filter(p => p.recipes.length),
   achTree: stat.achTree,
   achievements: stat.achievements,
   itemIcons,

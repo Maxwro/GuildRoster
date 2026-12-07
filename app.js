@@ -146,6 +146,7 @@ function renderGuild() {
 
   renderRoster();
   renderSilly();
+  renderCrafters();
   renderRpGuilds();
   renderStats();
 }
@@ -550,6 +551,104 @@ function renderSilly() {
 }
 
 // =========================================================
+// PROFESSIONS — who has which profession, and who knows which recipe
+// DATA.recipeBook = [{ name, recipes: [{ id, name, cat, spell, how, skill }] }]
+// m.professions   = [{ name, skill, max, recipes: [known recipe ids] }]
+// =========================================================
+const RECIPE_BOOK = Object.fromEntries((DATA.recipeBook ?? []).map((p) => [p.name, p.recipes]));
+const wowheadSpell = (r) => `https://www.wowhead.com/forever/spell=${r.spell}`;
+let crafterProf = null; // the profession picked on the guild page
+
+function crafterProfessions() {
+  const counts = {};
+  members.forEach((m) => (m.professions ?? []).forEach((p) => (counts[p.name] = (counts[p.name] || 0) + 1)));
+  return Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
+function renderCrafters() {
+  const profs = crafterProfessions();
+  if (!crafterProf || !profs.includes(crafterProf)) crafterProf = profs[0];
+  $("#crafter-profs").innerHTML = profs.map((p) =>
+    `<button class="${p === crafterProf ? "active" : ""}" data-prof="${p}">${p}</button>`).join("");
+
+  const book = RECIPE_BOOK[crafterProf] ?? [];
+  $("#recipe-search").closest(".search").hidden = !book.length;
+  $("#recipe-names").innerHTML = book.map((r) => `<option value="${r.name.replace(/"/g, "&quot;")}">`).join("");
+
+  // A recipe typed in the box (exact name) narrows the list to who knows it
+  const q = $("#recipe-search").value.trim().toLowerCase();
+  const recipe = q ? book.find((r) => r.name.toLowerCase() === q) : null;
+
+  const have = members
+    .map((m) => ({ m, p: (m.professions ?? []).find((p) => p.name === crafterProf) }))
+    .filter((x) => x.p)
+    .sort((a, b) => b.p.skill - a.p.skill || fullName(a.m).localeCompare(fullName(b.m)));
+  const shown = recipe ? have.filter((x) => x.p.recipes?.includes(recipe.id)) : have;
+
+  $("#crafter-summary").innerHTML = recipe
+    ? `<b>${shown.length}</b> of ${have.length} members with ${crafterProf} know
+       <a href="${wowheadSpell(recipe)}" target="_blank" rel="noopener">${recipe.name}</a>
+       ${recipe.how.length ? `<span class="muted">· ${recipe.how.join(", ")}</span>` : ""}`
+    : q ? `<span class="muted">Pick a recipe from the list as you type.</span>`
+    : `<b>${have.length}</b> members have ${crafterProf}, highest skill first.`;
+
+  let place = 0;
+  $("#crafter-body").innerHTML = shown.map((x, i) => {
+    if (i === 0 || x.p.skill < shown[i - 1].p.skill) place = i + 1;
+    const known = x.p.recipes?.length ?? 0;
+    return `
+      <tr data-slug="${x.m.slug}">
+        <td class="place ${place <= 3 ? `top top-${place}` : ""}">${placeLabel(place)}</td>
+        <td><div class="who">${portrait(x.m)}<span class="cname" style="color:${colorOf(x.m)}">${x.m.name} <span class="surname">${x.m.surname}</span></span></div></td>
+        <td class="skill-cell"><span class="num">${x.p.skill} / ${x.p.max}</span>${bar(x.p.skill, x.p.max)}</td>
+        <td class="hide-sm num">${book.length ? `${known} of ${book.length}` : "—"}</td>
+      </tr>`;
+  }).join("") || `<tr class="empty"><td colspan="4">Nobody yet</td></tr>`;
+  growBars();
+}
+
+// ---------- A character's recipes (character page, Professions tab) ----------
+let recipeProf = null;      // which of their professions is shown
+let recipeFilter = "all";   // "all", "known" or "missing"
+
+function renderRecipes(m) {
+  const profs = (m.professions ?? []).filter((p) => RECIPE_BOOK[p.name]);
+  if (!profs.some((p) => p.name === recipeProf)) recipeProf = profs[0]?.name ?? null;
+  $("#recipe-profs").innerHTML = profs.map((p) =>
+    `<button class="${p.name === recipeProf ? "active" : ""}" data-prof="${p.name}">${p.name}</button>`).join("");
+  $("#recipe-filters").hidden = !profs.length;
+  if (!profs.length) {
+    $("#recipe-summary").innerHTML = "";
+    $("#recipes").innerHTML = `<div class="empty">No crafting professions with recipes.</div>`;
+    return;
+  }
+
+  const p = profs.find((x) => x.name === recipeProf);
+  const book = RECIPE_BOOK[p.name];
+  const known = new Set(p.recipes ?? []);
+  $("#recipe-summary").innerHTML = `
+    <b>${book.filter((r) => known.has(r.id)).length}</b> of ${book.length} ${p.name} recipes known
+    <div class="hint">Skill ${p.skill} / ${p.max}. Click a recipe to see it on Wowhead.</div>`;
+
+  const list = book.filter((r) => recipeFilter === "all" || (recipeFilter === "known") === known.has(r.id));
+  // Grouped by Blizzard's categories (Elixirs, Potions, ...), in order of skill needed
+  const groups = new Map();
+  for (const r of [...list].sort((a, b) => (a.skill ?? 999) - (b.skill ?? 999) || a.name.localeCompare(b.name))) {
+    if (!groups.has(r.cat)) groups.set(r.cat, []);
+    groups.get(r.cat).push(r);
+  }
+  $("#recipes").innerHTML = list.length ? [...groups].map(([cat, rs]) => `
+    <div class="recipe-group">
+      <h3 class="recipe-cat">${cat} <span>${rs.length}</span></h3>
+      ${rs.map((r) => `
+        <a class="recipe ${known.has(r.id) ? "" : "missing"}" href="${wowheadSpell(r)}" target="_blank" rel="noopener">
+          <span class="rname">${r.name}</span>
+          <span class="rhow">${r.how.join(", ")}${r.skill ? ` <span class="rskill">${r.how.length ? "· " : ""}skill ${r.skill}</span>` : ""}</span>
+        </a>`).join("")}
+    </div>`).join("") : `<div class="empty">Nothing here.</div>`;
+}
+
+// =========================================================
 // CHARACTER PAGE
 // =========================================================
 // When Blizzard last updated this character.
@@ -587,6 +686,7 @@ function renderCharacter(m) {
 
   renderGear(m);
   renderTalents(m);
+  renderRecipes(m);
   renderMounts(m);
   renderAchievements(m);
   growBars();
@@ -1026,6 +1126,39 @@ $("#silly-subs").addEventListener("click", (e) => {
   renderSilly();
 });
 $("#silly-search").addEventListener("input", renderSilly);
+
+// Professions (guild page): pick a profession, type a recipe, click a name
+$("#crafter-profs").addEventListener("click", (e) => {
+  const link = e.target.closest("button[data-prof]");
+  if (!link) return;
+  crafterProf = link.dataset.prof;
+  $("#recipe-search").value = "";
+  renderCrafters();
+});
+$("#recipe-search").addEventListener("input", renderCrafters);
+// Clicking a crafter opens their Professions tab, on the profession picked here
+$("#crafter-body").addEventListener("click", (e) => {
+  const row = e.target.closest("tr[data-slug]");
+  if (!row) return;
+  recipeProf = crafterProf;
+  openTab("recipes");
+  openCharacter(row.dataset.slug);
+});
+
+// Professions (character page): pick a profession, filter known/missing
+$("#recipe-profs").addEventListener("click", (e) => {
+  const link = e.target.closest("button[data-prof]");
+  if (!link) return;
+  recipeProf = link.dataset.prof;
+  renderRecipes(current);
+});
+$("#recipe-filters").addEventListener("click", (e) => {
+  const link = e.target.closest("button[data-filter]");
+  if (!link) return;
+  recipeFilter = link.dataset.filter;
+  document.querySelectorAll("#recipe-filters button").forEach((b) => b.classList.toggle("active", b === link));
+  renderRecipes(current);
+});
 $("#tab-silly").addEventListener("click", (e) => {
   const row = e.target.closest("[data-slug]");
   if (row) openCharacter(row.dataset.slug);

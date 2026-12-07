@@ -477,3 +477,24 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
 .silly-subs { font-size: 13px; padding-left: 14px; border-left: 1px solid var(--gold-line); }
 .silly-subs[hidden] { display: none; }
 @media (max-width: 860px) { .silly-search { width: 100%; } }
+
+/* ---------- Professions ---------- */
+.recipe-search { width: 280px; }
+.recipe-search[hidden] { display: none; }
+.crafter-summary { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+.crafter-summary b { color: var(--gold-hi); }
+.crafter-summary a { color: var(--gold-hi); }
+.roster.crafters .skill-cell { min-width: 160px; }
+.roster.crafters .skill-cell .bar { margin-top: 4px; max-width: 220px; }
+.recipe-list { margin-top: 18px; columns: 2 340px; column-gap: 40px; }
+.recipe-group { break-inside: avoid; margin-bottom: 22px; }
+.recipe-cat { font-family: "Cinzel", serif; font-weight: 600; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 0 0 6px; border-bottom: 1px solid var(--gold-line); padding-bottom: 4px; }
+.recipe-cat span { color: var(--faint); font-size: 11px; }
+.recipe { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; text-decoration: none; font-size: 14px; }
+.recipe:hover .rname { text-decoration: underline; }
+.recipe .rname { color: var(--ink); }
+.recipe .rhow { color: var(--muted); font-size: 12px; font-style: italic; text-align: right; white-space: nowrap; }
+.recipe .rskill { color: var(--faint); }
+.recipe.missing .rname { color: var(--faint); }
+#recipe-filters[hidden] { display: none; }
+@media (max-width: 860px) { .recipe-search { width: 100%; } .recipe .rhow { white-space: normal; } }

@@ -31,6 +31,7 @@
         <nav class="tabs">
           <button class="tab active" data-tab="roster">Roster</button>
           <button class="tab" data-tab="silly">Silly Leaderboard</button>
+          <button class="tab" data-tab="crafters">Professions</button>
           <button class="tab" data-tab="rp" id="rp-tab" hidden>RP Guilds</button>
           <button class="tab" data-tab="stats">Stats</button>
         </nav>
@@ -91,6 +92,27 @@
           <p id="silly-note" class="rp-note"></p>
         </section>
 
+        <!-- Professions: who has which profession, by skill; search a recipe to see who knows it -->
+        <section id="tab-crafters" class="panel">
+          <h2 class="section-title"><span>Professions</span></h2>
+          <div class="controls">
+            <div id="crafter-profs" class="textlinks"></div>
+            <div class="search recipe-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+              <input id="recipe-search" type="text" placeholder="Who knows recipe…" autocomplete="off" list="recipe-names">
+              <datalist id="recipe-names"></datalist>
+            </div>
+          </div>
+          <p id="crafter-summary" class="crafter-summary"></p>
+          <div class="table-wrap">
+            <table class="roster crafters">
+              <thead><tr><th class="place">#</th><th>Name</th><th>Skill</th><th class="hide-sm">Recipes known</th></tr></thead>
+              <tbody id="crafter-body"></tbody>
+            </table>
+          </div>
+          <p class="rp-note">Recipes update when a character logs out. Only recipes that are really in Forever are counted (checked against Wowhead).</p>
+        </section>
+
         <!-- Biggest RP guilds in EU: names from rp-guilds.json, member counts from Blizzard -->
         <section id="tab-rp" class="panel">
         <h2 class="section-title"><span>Biggest RP Guilds in EU</span></h2>
@@ -141,6 +163,7 @@
         <nav class="tabs">
           <button class="tab active" data-tab="character">Character</button>
           <button class="tab" data-tab="talents">Talents</button>
+          <button class="tab" data-tab="recipes">Professions</button>
           <button class="tab" data-tab="mounts">Mounts</button>
           <button class="tab" data-tab="achievements">Achievements</button>
         </nav>
@@ -166,6 +189,21 @@
           <h2 class="section-title"><span>Talents</span></h2>
           <div id="talent-summary" class="summary"></div>
           <div id="talents" class="talent-trees"></div>
+        </section>
+
+        <!-- Professions tab: every recipe of the character's professions, known and missing -->
+        <section id="tab-recipes" class="panel">
+          <h2 class="section-title"><span>Recipes</span></h2>
+          <div class="controls">
+            <div id="recipe-profs" class="textlinks"></div>
+            <div class="textlinks" id="recipe-filters">
+              <button class="active" data-filter="all">All</button>
+              <button data-filter="known">Known</button>
+              <button data-filter="missing">Missing</button>
+            </div>
+          </div>
+          <div id="recipe-summary" class="summary"></div>
+          <div id="recipes" class="recipe-list"></div>
         </section>
 
         <!-- Mounts tab -->
