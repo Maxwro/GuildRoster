@@ -563,6 +563,7 @@ const wowheadLink = (r) => r.item
   : `https://www.wowhead.com/forever/spell=${r.spell}`;
 let crafterProf = null; // the profession picked on the guild page
 let crafterSpec = "All"; // and the specialization picked under it
+let crafterSort = "skill", crafterReversed = false; // column the list is sorted by (click a heading)
 
 // ---------- Specializations ----------
 // Blizzard doesn't say who has which specialization, but Wowhead marks the recipes only one
@@ -615,7 +616,23 @@ function renderCrafters() {
     .map((x) => ({ ...x, spec: specs.length ? specOf(x.p) : null }))
     .filter((x) => crafterSpec === "All" || (crafterSpec === "Unknown" ? !x.spec
       : x.spec === crafterSpec || SPEC_PARENT[x.spec] === crafterSpec))
-    .sort((a, b) => b.p.skill - a.p.skill || fullName(a.m).localeCompare(fullName(b.m)));
+    .map((x) => ({ ...x, known: x.p.recipes?.length ?? 0, learnable: book.filter((r) => canLearn(r, x.spec)).length }));
+  // Default order: highest first for Skill and Recipes known, A–Z for Name; clicking again reverses
+  const byName = (a, b) => fullName(a.m).localeCompare(fullName(b.m));
+  const order = {
+    name: byName,
+    skill: (a, b) => b.p.skill - a.p.skill || b.known - a.known || byName(a, b),
+    recipes: (a, b) => b.known - a.known || b.p.skill - a.p.skill || byName(a, b),
+  }[crafterSort];
+  have.sort((a, b) => (crafterReversed ? -order(a, b) : order(a, b)));
+  document.querySelectorAll("#crafter-head th").forEach((th) => {
+    const active = th.dataset.sort === crafterSort;
+    th.classList.toggle("sorted", active);
+    th.dataset.arrow = active ? (crafterReversed ? "▴" : "▾") : "";
+    if (!th.dataset.arrow) delete th.dataset.arrow;
+  });
+  if (!book.length) $("#crafter-head [data-sort=recipes]").hidden = true;
+  else $("#crafter-head [data-sort=recipes]").hidden = false;
   const shown = recipe ? have.filter((x) => x.p.recipes?.includes(recipe.id)) : have;
 
   $("#crafter-summary").innerHTML = recipe
@@ -625,16 +642,15 @@ function renderCrafters() {
     : q ? `<span class="muted">Pick a recipe from the list as you type.</span>`
     : crafterSpec === "Unknown" ? `<b>${have.length}</b> members with ${crafterProf} whose specialization isn't known yet.`
     : crafterSpec !== "All" ? `<b>${have.length}</b> ${crafterSpec}${crafterSpec.endsWith("r") ? "s" : ""} (${crafterProf}), highest skill first.`
-    : `<b>${have.length}</b> members have ${crafterProf}, highest skill first.`;
+    : `<b>${have.length}</b> members have ${crafterProf}. Click Skill or Recipes known to sort.`;
 
   $("#crafter-body").innerHTML = shown.map((x) => {
-    const known = x.p.recipes?.length ?? 0;
     return `
       <tr data-slug="${x.m.slug}">
         <td><div class="who">${portrait(x.m)}<span class="cname" style="color:${colorOf(x.m)}">${x.m.name} <span class="surname">${x.m.surname}</span></span></div></td>
         <td class="skill-cell"><span class="num">${x.p.skill} / ${x.p.max}</span>${bar(x.p.skill, x.p.max)}</td>
         ${specs.length ? `<td class="spec-cell">${x.spec ?? `<span class="muted">—</span>`}</td>` : ""}
-        <td class="hide-sm num">${book.length ? `${known} of ${book.filter((r) => canLearn(r, x.spec)).length}` : "—"}</td>
+        ${book.length ? `<td class="hide-sm skill-cell"><span class="num">${x.known} / ${x.learnable}</span>${bar(x.known, x.learnable)}</td>` : ""}
       </tr>`;
   }).join("") || `<tr class="empty"><td colspan="4">Nobody yet</td></tr>`;
   growBars();
@@ -669,7 +685,9 @@ function renderRecipes(m) {
       ? `Recipes only other specializations can learn are left out. `
       : `No specialization recipe learned yet, so every specialization's recipes are shown. `) : ""}Click a recipe to see it on Wowhead.</div>`;
 
-  const list = book.filter((r) => recipeFilter === "all" || (recipeFilter === "known") === known.has(r.id));
+  const find = $("#recipe-find").value.trim().toLowerCase();
+  const list = book.filter((r) => (recipeFilter === "all" || (recipeFilter === "known") === known.has(r.id))
+    && (!find || r.name.toLowerCase().includes(find)));
   // Grouped by Blizzard's categories (Elixirs, Potions, ...), in order of skill needed.
   // Specialization recipes get their own groups ("Dragonscale only"), after the rest.
   const groups = new Map();
@@ -686,7 +704,7 @@ function renderRecipes(m) {
           <span class="rname">${r.name}</span>
           <span class="rhow">${r.how.join(", ")}${r.skill ? ` <span class="rskill">${r.how.length ? "· " : ""}skill ${r.skill}</span>` : ""}</span>
         </a>`).join("")}
-    </div>`).join("") : `<div class="empty">Nothing here.</div>`;
+    </div>`).join("") : `<div class="empty">${find ? `No recipe matches “${find}”.` : "Nothing here."}</div>`;
 }
 
 // =========================================================
@@ -1201,6 +1219,14 @@ $("#recipe-profs").addEventListener("click", (e) => {
   if (!link) return;
   recipeProf = link.dataset.prof;
   renderRecipes(current);
+});
+$("#recipe-find").addEventListener("input", () => renderRecipes(current));
+$("#crafter-head").addEventListener("click", (e) => {
+  const th = e.target.closest("th[data-sort]");
+  if (!th) return;
+  if (th.dataset.sort === crafterSort) crafterReversed = !crafterReversed;
+  else { crafterSort = th.dataset.sort; crafterReversed = false; }
+  renderCrafters();
 });
 $("#recipe-filters").addEventListener("click", (e) => {
   const link = e.target.closest("button[data-filter]");

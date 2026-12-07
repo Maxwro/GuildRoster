@@ -503,3 +503,6 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
 .summary .spec-line { font-size: 15px; margin-top: 2px; }
 .summary .spec-line b { font-family: inherit; font-size: 15px; }
 .recipe-cat.spec { color: var(--gold-hi); }
+.recipe-find { width: 240px; }
+#crafter-head th[hidden] { display: none; }
+@media (max-width: 860px) { .recipe-find { width: 100%; } }

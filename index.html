@@ -110,7 +110,8 @@
           <p id="crafter-summary" class="crafter-summary"></p>
           <div class="table-wrap">
             <table class="roster crafters">
-              <thead><tr><th>Name</th><th>Skill</th><th id="crafter-spec-col">Specialization</th><th class="hide-sm">Recipes known</th></tr></thead>
+              <!-- Click Name, Skill or Recipes known to sort; click again to reverse -->
+              <thead id="crafter-head"><tr><th data-sort="name">Name</th><th data-sort="skill">Skill</th><th id="crafter-spec-col">Specialization</th><th data-sort="recipes" class="hide-sm">Recipes known</th></tr></thead>
               <tbody id="crafter-body"></tbody>
             </table>
           </div>
@@ -200,6 +201,10 @@
           <h2 class="section-title"><span>Recipes</span></h2>
           <div class="controls">
             <div id="recipe-profs" class="textlinks"></div>
+            <div class="search recipe-find">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+              <input id="recipe-find" type="text" placeholder="Search recipes…" autocomplete="off">
+            </div>
             <div class="textlinks" id="recipe-filters">
               <button class="active" data-filter="all">All</button>
               <button data-filter="known">Known</button>
