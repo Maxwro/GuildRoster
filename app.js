@@ -556,7 +556,11 @@ function renderSilly() {
 // m.professions   = [{ name, skill, max, recipes: [known recipe ids] }]
 // =========================================================
 const RECIPE_BOOK = Object.fromEntries((DATA.recipeBook ?? []).map((p) => [p.name, p.recipes]));
-const wowheadSpell = (r) => `https://www.wowhead.com/forever/spell=${r.spell}`;
+// Recipes learned from an item (Schematic:, Pattern:, Plans: ...) link to that item's page, which says
+// where to get it. Trainer recipes have no item: they link to the spell, whose page shows the trainer.
+const wowheadLink = (r) => r.item
+  ? `https://www.wowhead.com/forever/item=${r.item}`
+  : `https://www.wowhead.com/forever/spell=${r.spell}`;
 let crafterProf = null; // the profession picked on the guild page
 let crafterSpec = "All"; // and the specialization picked under it
 
@@ -616,7 +620,7 @@ function renderCrafters() {
 
   $("#crafter-summary").innerHTML = recipe
     ? `<b>${shown.length}</b> of ${have.length} members with ${crafterProf} know
-       <a href="${wowheadSpell(recipe)}" target="_blank" rel="noopener">${recipe.name}</a>
+       <a href="${wowheadLink(recipe)}" target="_blank" rel="noopener">${recipe.name}</a>
        ${recipe.how.length ? `<span class="muted">· ${recipe.how.join(", ")}</span>` : ""}`
     : q ? `<span class="muted">Pick a recipe from the list as you type.</span>`
     : crafterSpec === "Unknown" ? `<b>${have.length}</b> members with ${crafterProf} whose specialization isn't known yet.`
@@ -678,7 +682,7 @@ function renderRecipes(m) {
     <div class="recipe-group">
       <h3 class="recipe-cat ${rs[0].spec ? "spec" : ""}">${cat} <span>${rs.length}</span></h3>
       ${rs.map((r) => `
-        <a class="recipe ${known.has(r.id) ? "" : "missing"}" href="${wowheadSpell(r)}" target="_blank" rel="noopener">
+        <a class="recipe ${known.has(r.id) ? "" : "missing"}" href="${wowheadLink(r)}" target="_blank" rel="noopener">
           <span class="rname">${r.name}</span>
           <span class="rhow">${r.how.join(", ")}${r.skill ? ` <span class="rskill">${r.how.length ? "· " : ""}skill ${r.skill}</span>` : ""}</span>
         </a>`).join("")}
