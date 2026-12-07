@@ -1121,7 +1121,7 @@
  "12905": {"name": "Heavy Crocolisk Stew", "spell": 24418, "how": ["Vendor"], "skill": 150, "item": 20075},
  "13042": {"name": "Green Dragonscale Gauntlets", "spell": 24655, "how": ["Trainer · 3g"], "skill": 255, "spec": "Dragonscale"},
  "13043": {"name": "Blue Dragonscale Leggings", "spell": 24654, "how": ["Trainer · 5g"], "skill": 290, "spec": "Dragonscale"},
- "13056": {"name": "Smoked Desert Dumplings", "spell": 24801, "how": ["Quest"], "skill": 325},
+ "13056": {"name": "Smoked Desert Dumplings", "spell": 24801, "how": ["Quest"], "skill": 285},
  "13062": {"name": "Spitfire Bracers", "spell": 24846, "how": [], "skill": 300},
  "13063": {"name": "Spitfire Gauntlets", "spell": 24847, "how": [], "skill": 300},
  "13064": {"name": "Spitfire Breastplate", "spell": 24848, "how": [], "skill": 300},
