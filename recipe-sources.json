@@ -1047,7 +1047,6 @@
  "12354": {"name": "Chromatic Cloak", "spell": 22926, "how": ["Drop"], "skill": 300, "spec": "Dragonscale", "item": 18517},
  "12355": {"name": "Hide of the Wild", "spell": 22927, "how": ["Drop"], "skill": 300, "spec": "Tribal", "item": 18518},
  "12356": {"name": "Shifting Cloak", "spell": 22928, "how": ["Drop"], "skill": 300, "spec": "Elemental", "item": 18519},
- "12382": {"name": "Smelt Elementium", "spell": 22967, "how": [], "skill": 310},
  "12420": {"name": "Red Firework", "spell": 23066, "how": ["Vendor"], "skill": 150, "item": 18647},
  "12421": {"name": "Green Firework", "spell": 23068, "how": ["Vendor"], "skill": 150, "item": 18648},
  "12422": {"name": "Blue Firework", "spell": 23067, "how": ["Vendor"], "skill": 150, "item": 18649},
