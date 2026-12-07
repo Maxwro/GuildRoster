@@ -498,3 +498,8 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
 .recipe.missing .rname { color: var(--faint); }
 #recipe-filters[hidden] { display: none; }
 @media (max-width: 860px) { .recipe-search { width: 100%; } .recipe .rhow { white-space: normal; } }
+#crafter-specs[hidden], #crafter-spec-col[hidden] { display: none; }
+.roster.crafters .spec-cell { color: var(--gold-hi); font-size: 14px; }
+.summary .spec-line { font-size: 15px; margin-top: 2px; }
+.summary .spec-line b { font-family: inherit; font-size: 15px; }
+.recipe-cat.spec { color: var(--gold-hi); }

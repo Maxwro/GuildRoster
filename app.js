@@ -558,6 +558,26 @@ function renderSilly() {
 const RECIPE_BOOK = Object.fromEntries((DATA.recipeBook ?? []).map((p) => [p.name, p.recipes]));
 const wowheadSpell = (r) => `https://www.wowhead.com/forever/spell=${r.spell}`;
 let crafterProf = null; // the profession picked on the guild page
+let crafterSpec = "All"; // and the specialization picked under it
+
+// ---------- Specializations ----------
+// Blizzard doesn't say who has which specialization, but Wowhead marks the recipes only one
+// specialization can learn (recipe.spec). Knowing one of those = having that specialization.
+const RECIPE_BY_ID = new Map(Object.values(RECIPE_BOOK).flat().map((r) => [r.id, r]));
+const SPEC_PARENT = { "Master Axesmith": "Weaponsmith", "Master Hammersmith": "Weaponsmith", "Master Swordsmith": "Weaponsmith" };
+const specsOf = (profName) => [...new Set((RECIPE_BOOK[profName] ?? []).map((r) => r.spec).filter(Boolean))];
+
+// The most specific specialization found in a character's recipes (null = can't tell)
+function specOf(p) {
+  const found = [...new Set((p.recipes ?? []).map((id) => RECIPE_BY_ID.get(id)?.spec).filter(Boolean))];
+  return found.find((s) => SPEC_PARENT[s]) ?? found[0] ?? null;
+}
+
+// Can someone with this specialization learn this recipe? (unknown specialization: yes, any)
+function canLearn(r, spec) {
+  if (!r.spec || !spec || r.spec === spec || SPEC_PARENT[spec] === r.spec) return true;
+  return spec === "Weaponsmith" && SPEC_PARENT[r.spec] === "Weaponsmith"; // can still pick a master path
+}
 
 function crafterProfessions() {
   const counts = {};
@@ -572,6 +592,12 @@ function renderCrafters() {
     `<button class="${p === crafterProf ? "active" : ""}" data-prof="${p}">${p}</button>`).join("");
 
   const book = RECIPE_BOOK[crafterProf] ?? [];
+  const specs = specsOf(crafterProf);
+  if (crafterSpec !== "All" && crafterSpec !== "Unknown" && !specs.includes(crafterSpec)) crafterSpec = "All";
+  $("#crafter-specs").hidden = !specs.length;
+  $("#crafter-spec-col").hidden = !specs.length;
+  $("#crafter-specs").innerHTML = ["All", ...specs, "Unknown"].map((s) =>
+    `<button class="${s === crafterSpec ? "active" : ""}" data-spec="${s}">${s === "Unknown" ? "Not known yet" : s}</button>`).join("");
   $("#recipe-search").closest(".search").hidden = !book.length;
   $("#recipe-names").innerHTML = book.map((r) => `<option value="${r.name.replace(/"/g, "&quot;")}">`).join("");
 
@@ -582,6 +608,9 @@ function renderCrafters() {
   const have = members
     .map((m) => ({ m, p: (m.professions ?? []).find((p) => p.name === crafterProf) }))
     .filter((x) => x.p)
+    .map((x) => ({ ...x, spec: specs.length ? specOf(x.p) : null }))
+    .filter((x) => crafterSpec === "All" || (crafterSpec === "Unknown" ? !x.spec
+      : x.spec === crafterSpec || SPEC_PARENT[x.spec] === crafterSpec))
     .sort((a, b) => b.p.skill - a.p.skill || fullName(a.m).localeCompare(fullName(b.m)));
   const shown = recipe ? have.filter((x) => x.p.recipes?.includes(recipe.id)) : have;
 
@@ -590,6 +619,8 @@ function renderCrafters() {
        <a href="${wowheadSpell(recipe)}" target="_blank" rel="noopener">${recipe.name}</a>
        ${recipe.how.length ? `<span class="muted">· ${recipe.how.join(", ")}</span>` : ""}`
     : q ? `<span class="muted">Pick a recipe from the list as you type.</span>`
+    : crafterSpec === "Unknown" ? `<b>${have.length}</b> members with ${crafterProf} whose specialization isn't known yet.`
+    : crafterSpec !== "All" ? `<b>${have.length}</b> ${crafterSpec}${crafterSpec.endsWith("r") ? "s" : ""} (${crafterProf}), highest skill first.`
     : `<b>${have.length}</b> members have ${crafterProf}, highest skill first.`;
 
   $("#crafter-body").innerHTML = shown.map((x) => {
@@ -598,9 +629,10 @@ function renderCrafters() {
       <tr data-slug="${x.m.slug}">
         <td><div class="who">${portrait(x.m)}<span class="cname" style="color:${colorOf(x.m)}">${x.m.name} <span class="surname">${x.m.surname}</span></span></div></td>
         <td class="skill-cell"><span class="num">${x.p.skill} / ${x.p.max}</span>${bar(x.p.skill, x.p.max)}</td>
-        <td class="hide-sm num">${book.length ? `${known} of ${book.length}` : "—"}</td>
+        ${specs.length ? `<td class="spec-cell">${x.spec ?? `<span class="muted">—</span>`}</td>` : ""}
+        <td class="hide-sm num">${book.length ? `${known} of ${book.filter((r) => canLearn(r, x.spec)).length}` : "—"}</td>
       </tr>`;
-  }).join("") || `<tr class="empty"><td colspan="3">Nobody yet</td></tr>`;
+  }).join("") || `<tr class="empty"><td colspan="4">Nobody yet</td></tr>`;
   growBars();
 }
 
@@ -621,22 +653,30 @@ function renderRecipes(m) {
   }
 
   const p = profs.find((x) => x.name === recipeProf);
-  const book = RECIPE_BOOK[p.name];
+  const spec = specOf(p);
+  const hasSpecs = specsOf(p.name).length > 0;
+  // Recipes of other specializations can't be learned, so they don't count as missing
+  const book = RECIPE_BOOK[p.name].filter((r) => canLearn(r, spec));
   const known = new Set(p.recipes ?? []);
   $("#recipe-summary").innerHTML = `
     <b>${book.filter((r) => known.has(r.id)).length}</b> of ${book.length} ${p.name} recipes known
-    <div class="hint">Skill ${p.skill} / ${p.max}. Click a recipe to see it on Wowhead.</div>`;
+    ${hasSpecs ? `<div class="spec-line">Specialization: <b>${spec ?? "not known yet"}</b></div>` : ""}
+    <div class="hint">Skill ${p.skill} / ${p.max}. ${hasSpecs ? (spec
+      ? `Recipes only other specializations can learn are left out. `
+      : `No specialization recipe learned yet, so every specialization's recipes are shown. `) : ""}Click a recipe to see it on Wowhead.</div>`;
 
   const list = book.filter((r) => recipeFilter === "all" || (recipeFilter === "known") === known.has(r.id));
-  // Grouped by Blizzard's categories (Elixirs, Potions, ...), in order of skill needed
+  // Grouped by Blizzard's categories (Elixirs, Potions, ...), in order of skill needed.
+  // Specialization recipes get their own groups ("Dragonscale only"), after the rest.
   const groups = new Map();
-  for (const r of [...list].sort((a, b) => (a.skill ?? 999) - (b.skill ?? 999) || a.name.localeCompare(b.name))) {
-    if (!groups.has(r.cat)) groups.set(r.cat, []);
-    groups.get(r.cat).push(r);
+  for (const r of [...list].sort((a, b) => !!a.spec - !!b.spec || (a.skill ?? 999) - (b.skill ?? 999) || a.name.localeCompare(b.name))) {
+    const key = r.spec ? `${r.spec} only` : r.cat;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
   }
   $("#recipes").innerHTML = list.length ? [...groups].map(([cat, rs]) => `
     <div class="recipe-group">
-      <h3 class="recipe-cat">${cat} <span>${rs.length}</span></h3>
+      <h3 class="recipe-cat ${rs[0].spec ? "spec" : ""}">${cat} <span>${rs.length}</span></h3>
       ${rs.map((r) => `
         <a class="recipe ${known.has(r.id) ? "" : "missing"}" href="${wowheadSpell(r)}" target="_blank" rel="noopener">
           <span class="rname">${r.name}</span>
@@ -1131,10 +1171,17 @@ $("#crafter-profs").addEventListener("click", (e) => {
   const link = e.target.closest("button[data-prof]");
   if (!link) return;
   crafterProf = link.dataset.prof;
+  crafterSpec = "All";
   $("#recipe-search").value = "";
   renderCrafters();
 });
 $("#recipe-search").addEventListener("input", renderCrafters);
+$("#crafter-specs").addEventListener("click", (e) => {
+  const link = e.target.closest("button[data-spec]");
+  if (!link) return;
+  crafterSpec = link.dataset.spec;
+  renderCrafters();
+});
 // Clicking a crafter opens their Professions tab, on the profession picked here
 $("#crafter-body").addEventListener("click", (e) => {
   const row = e.target.closest("tr[data-slug]");
