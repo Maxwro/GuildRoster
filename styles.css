@@ -467,3 +467,20 @@ h1, h2, h3 { font-family: "Cinzel", serif; font-weight: 600; }
   .tab { font-size: 13px; letter-spacing: .12em; }
   .tab + .tab::before { margin-right: 10px; }
 }
+
+/* ---------- Silly Leaderboard ---------- */
+.silly-search { width: 240px; }
+.roster.silly .place { width: 70px; }
+.roster.silly td.num { font-variant-numeric: tabular-nums; }
+.roster.silly tr.empty td { color: var(--faint); font-style: italic; cursor: default; }
+.silly-extra { margin-top: 28px; }
+.silly-top { list-style: none; margin: 0; padding: 0; }
+.silly-top li { display: grid; grid-template-columns: 52px 1fr auto; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, .04); cursor: pointer; }
+.silly-top li:last-child { border-bottom: none; }
+.silly-top li:hover .cname { text-decoration: underline; }
+.silly-top li.muted { display: block; color: var(--faint); font-style: italic; cursor: default; }
+.silly-top .sp { color: var(--muted); }
+.silly-top .sv { color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 860px) { .silly-search { width: 100%; } }
+.silly-top .medal b { font-size: 19px; }
+.silly-top .medal sup { font-size: 10px; }

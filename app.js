@@ -145,6 +145,7 @@ function renderGuild() {
        </button>`).join("");
 
   renderRoster();
+  renderSilly();
   renderRpGuilds();
   renderStats();
 }
@@ -489,6 +490,80 @@ function renderRoster() {
           : `<span class="muted" title="No gear on at their last logout">No gear</span>`}</td>
       <td class="stamp hide-sm">${rosterStamp(m)}</td>
     </tr>`).join("");
+}
+
+// =========================================================
+// SILLY LEADERBOARD — numbers from the in-game Statistics window
+// (fetch-data.mjs saves them per member as m.silly)
+// =========================================================
+const SILLY = {
+  deaths:   { column: "Deaths",  note: "Every death, anywhere. Each character counts on its own." },
+  fish:     { column: "Fish",    note: "Fish caught (and the odd boot)." },
+  critters: { column: "Critters", note: "Rabbits, squirrels, frogs and other harmless critters killed." },
+};
+// The funniest ways to die, shown under Deaths (top 3 each)
+const SILLY_DEATHS = [
+  ["falling",   "Fell to their death"],
+  ["drowning",  "Drowned"],
+  ["fire",      "Fire & lava"],
+  ["fatigue",   "Swam too far out"],
+  ["byPlayers", "Killed by other players"],
+];
+let sillyCat = "deaths";
+
+// Members with a number above 0, highest first. Equal numbers share a place (1, 2, 2, 4).
+function sillyRanking(key) {
+  const list = members.filter((m) => (m.silly?.[key] ?? 0) > 0).sort((a, b) => b.silly[key] - a.silly[key] || fullName(a).localeCompare(fullName(b)));
+  let place = 0;
+  return list.map((m, i) => {
+    if (i === 0 || m.silly[key] < list[i - 1].silly[key]) place = i + 1;
+    return { m, place, value: m.silly[key] };
+  });
+}
+
+function sillyRow({ m, place, value }) {
+  return `
+    <tr data-slug="${m.slug}">
+      <td class="place ${place <= 3 ? `top top-${place}` : ""}">${placeLabel(place)}</td>
+      <td><div class="who">${portrait(m)}<span class="cname" style="color:${colorOf(m)}">${m.name} <span class="surname">${m.surname}</span></span></div></td>
+      <td class="num">${value.toLocaleString("en-GB")}</td>
+    </tr>`;
+}
+
+function renderSilly() {
+  const ranking = sillyRanking(sillyCat);
+  const q = $("#silly-search").value.trim().toLowerCase();
+  $("#silly-col").textContent = SILLY[sillyCat].column;
+
+  if (q) {
+    // Searching: show everyone who matches, with their real place
+    const found = members.filter((m) => fullName(m).toLowerCase().includes(q));
+    const rows = found.map((m) => ranking.find((r) => r.m === m)).filter(Boolean).sort((a, b) => a.place - b.place);
+    const missing = found.length - rows.length;
+    $("#silly-body").innerHTML = rows.map(sillyRow).join("") +
+      (!found.length ? `<tr class="empty"><td colspan="3">Nobody in the guild matches “${q}”</td></tr>`
+        : missing ? `<tr class="empty"><td colspan="3">${missing} more match${missing > 1 ? "" : "es"} with nothing on this board yet (or no Blizzard profile)</td></tr>` : "");
+  } else {
+    $("#silly-body").innerHTML = ranking.slice(0, 50).map(sillyRow).join("") ||
+      `<tr class="empty"><td colspan="3">Nobody yet</td></tr>`;
+  }
+  $("#silly-note").textContent = `${SILLY[sillyCat].note} Top 50 shown — search to find anyone's place.`;
+
+  // Under Deaths: top 3 for each funny way to die
+  $("#silly-extra").hidden = sillyCat !== "deaths";
+  if (sillyCat === "deaths") {
+    $("#silly-extra").innerHTML = SILLY_DEATHS.map(([key, title]) => {
+      const top = sillyRanking(key).filter((r) => r.place <= 3).slice(0, 5);
+      return `
+        <div class="stat-card">
+          <h3 class="stat-title">${title}</h3>
+          <ol class="silly-top">${top.length ? top.map((r) => `
+            <li data-slug="${r.m.slug}"><span class="sp top-${r.place}">${placeLabel(r.place)}</span>
+              <span class="cname" style="color:${colorOf(r.m)}">${fullName(r.m)}</span>
+              <span class="sv">${r.value}</span></li>`).join("") : `<li class="muted">Nobody yet</li>`}</ol>
+        </div>`;
+    }).join("");
+  }
 }
 
 // =========================================================
@@ -950,6 +1025,20 @@ $("#roster-head").addEventListener("click", (e) => {
   if (th.dataset.sort === sortBy) sortReversed = !sortReversed;
   else { sortBy = th.dataset.sort; sortReversed = false; }
   renderRoster();
+});
+
+// Silly Leaderboard: pick a category, search, click a name to open the character
+$("#silly-cats").addEventListener("click", (e) => {
+  const link = e.target.closest("button[data-cat]");
+  if (!link) return;
+  sillyCat = link.dataset.cat;
+  document.querySelectorAll("#silly-cats button").forEach((b) => b.classList.toggle("active", b === link));
+  renderSilly();
+});
+$("#silly-search").addEventListener("input", renderSilly);
+$("#tab-silly").addEventListener("click", (e) => {
+  const row = e.target.closest("[data-slug]");
+  if (row) openCharacter(row.dataset.slug);
 });
 
 $("#search").addEventListener("input", renderResults);

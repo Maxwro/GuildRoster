@@ -30,6 +30,7 @@
       <section class="section tab-group" id="guild-tabs">
         <nav class="tabs">
           <button class="tab active" data-tab="roster">Roster</button>
+          <button class="tab" data-tab="silly">Silly Leaderboard</button>
           <button class="tab" data-tab="rp" id="rp-tab" hidden>RP Guilds</button>
           <button class="tab" data-tab="stats">Stats</button>
         </nav>
@@ -55,6 +56,30 @@
             <tbody id="roster-body"></tbody>
           </table>
         </div>
+        </section>
+
+        <!-- Silly Leaderboard: in-game Statistics (deaths, fish, critters), filled by app.js -->
+        <section id="tab-silly" class="panel">
+          <h2 class="section-title"><span>Silly Leaderboard</span></h2>
+          <div class="controls">
+            <div id="silly-cats" class="textlinks">
+              <button class="active" data-cat="deaths">Deaths</button>
+              <button data-cat="fish">Fishing</button>
+              <button data-cat="critters">Critters</button>
+            </div>
+            <div class="search silly-search">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>
+              <input id="silly-search" type="text" placeholder="Find your place…" autocomplete="off">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="roster silly">
+              <thead><tr><th class="place">#</th><th>Name</th><th id="silly-col">Deaths</th></tr></thead>
+              <tbody id="silly-body"></tbody>
+            </table>
+          </div>
+          <p id="silly-note" class="rp-note"></p>
+          <div id="silly-extra" class="stats-grid silly-extra"></div>
         </section>
 
         <!-- Biggest RP guilds in EU: names from rp-guilds.json, member counts from Blizzard -->

@@ -344,15 +344,31 @@ function talentPicks(specs) {
   return out;
 }
 
+// The in-game Statistics numbers used by the Silly Leaderboard (statistic id -> our name).
+// A number that's missing means it never happened: 0.
+const SILLY_STATS = { 60: "deaths", 114: "falling", 112: "drowning", 115: "fire", 113: "fatigue", 1501: "byPlayers", 1518: "fish", 108: "critters" };
+function sillyStats(data) {
+  const out = Object.fromEntries(Object.values(SILLY_STATS).map(k => [k, 0]));
+  const walk = (cats) => {
+    for (const c of cats ?? []) {
+      for (const st of c.statistics ?? []) if (SILLY_STATS[st.id]) out[SILLY_STATS[st.id]] = Math.round(st.quantity ?? 0);
+      walk(c.sub_categories);
+    }
+  };
+  walk(data?.categories);
+  return out;
+}
+
 // Everything except the profile itself: gear, mounts, achievements, stats, professions, talents
 async function downloadDetails(slug) {
-  const [equip, mountCol, ach, stats, profs, specs] = await Promise.all([
+  const [equip, mountCol, ach, stats, profs, specs, statistics] = await Promise.all([
     api(`/profile/wow/character/${slug}/equipment`),
     api(`/profile/wow/character/${slug}/collections/mounts`),
     api(`/profile/wow/character/${slug}/achievements`),
     api(`/profile/wow/character/${slug}/statistics`),
     api(`/profile/wow/character/${slug}/professions`),
     api(`/profile/wow/character/${slug}/specializations`),
+    api(`/profile/wow/character/${slug}/achievements/statistics`),
   ]);
   const prof = (p) => {
     const tier = p.tiers?.[0] ?? p;
@@ -380,6 +396,7 @@ async function downloadDetails(slug) {
     } : {},
     professions: [...(profs?.primaries ?? []), ...(profs?.secondaries ?? [])].map(prof),
     talents: talentPicks(specs),
+    silly: statistics ? sillyStats(statistics) : null,
   };
 }
 
@@ -423,8 +440,8 @@ const members = await pool(roster.members, 6, async (m) => {
   // Same last login as last time: reuse gear, mounts, stats and professions —
   // but always fetch achievements fresh, so new ones show up as fast as possible
   const old = previous[slug];
-  // (old.talents: characters saved before the talents page existed get one full download)
-  if (old?.hasProfile && old.lastLogin === fromProfile.lastLogin && old.equipment && old.talents) {
+  // (old.talents / old.silly: characters saved before those pages existed get one full download)
+  if (old?.hasProfile && old.lastLogin === fromProfile.lastLogin && old.equipment && old.talents && old.silly) {
     count.unchanged++;
     const ach = await api(`/profile/wow/character/${slug}/achievements`);
     return { ...old, ...base, ...fromProfile, ...(ach ? { achievements: achievementProgress(ach) } : {}) };
