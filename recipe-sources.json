@@ -1110,7 +1110,7 @@
  "12832": {"name": "Darksoul Breastplate", "spell": 24139, "how": ["Vendor"], "skill": 300, "item": 19779},
  "12833": {"name": "Darksoul Leggings", "spell": 24140, "how": ["Vendor"], "skill": 300, "item": 19780},
  "12834": {"name": "Darksoul Shoulders", "spell": 24141, "how": ["Vendor"], "skill": 300, "item": 19781},
- "12876": {"name": "Gurubashi Mojo Madness", "spell": 24266, "how": [], "skill": 315},
+ "12876": {"name": "Gurubashi Mojo Madness", "spell": 24266, "how": [], "skill": 300},
  "12890": {"name": "Bloodvine Goggles", "spell": 24356, "how": ["Vendor"], "skill": 300, "item": 20000},
  "12891": {"name": "Bloodvine Lens", "spell": 24357, "how": ["Vendor"], "skill": 300, "item": 20001},
  "12892": {"name": "Mageblood Elixir", "spell": 24365, "how": ["Vendor"], "skill": 275, "item": 20011},
@@ -1158,7 +1158,7 @@
  "13343": {"name": "Dirge's Kickin' Chimaerok Chops", "spell": 25659, "how": ["Quest"], "skill": 300, "item": 21025},
  "13344": {"name": "Smoked Sagefish", "spell": 25704, "how": ["Vendor"], "skill": 80, "item": 21099},
  "13375": {"name": "Sagefish Delight", "spell": 25954, "how": ["Vendor"], "skill": 175, "item": 21219},
- "13381": {"name": "Tranquil Mechanical Yeti", "spell": 26011, "how": ["Quest"], "skill": 320},
+ "13381": {"name": "Tranquil Mechanical Yeti", "spell": 26011, "how": ["Quest"], "skill": 250},
  "13397": {"name": "Soul Pouch", "spell": 26085, "how": ["Vendor"], "skill": 215, "item": 21358},
  "13398": {"name": "Felcloth Bag", "spell": 26086, "how": [], "skill": 285},
  "13399": {"name": "Core Felcloth Bag", "spell": 26087, "how": [], "skill": 300, "item": 21371},
@@ -2160,5 +2160,6 @@
  "59524": {"name": "Green Winter Clothes", "spell": 44950, "how": [], "skill": 250, "item": 34261},
  "59525": {"name": "Red Winter Clothes", "spell": 44958, "how": [], "skill": 250, "item": 34319},
  "59526": {"name": "Winter Boots", "spell": 44953, "how": [], "skill": 285, "item": 34262},
- "59890": {"name": "Enchant Boots - Speed", "spell": 1328948, "how": ["Vendor"], "skill": 280, "item": 289560}
+ "59890": {"name": "Enchant Boots - Speed", "spell": 1328948, "how": ["Vendor"], "skill": 280, "item": 289560},
+ "12382": {"name": "Smelt Elementium", "spell": 22967, "how": [], "skill": 300, "hidden": true}
 }

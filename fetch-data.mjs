@@ -48,7 +48,8 @@ try { mountSources = JSON.parse(fs.readFileSync(path.join(HERE, "mount-sources.j
 // matching Blizzard's recipe lists with Wowhead's Forever profession pages (Dec 2026).
 // { blizzardRecipeId: { name, spell (Wowhead spell id), how: ["Trainer · 50s", "Drop", ...], skill } }
 // Blizzard's lists also hold old Season of Discovery recipes and some that aren't in the game;
-// anything missing from this file is left out.
+// anything missing from this file is left out. "hidden": true = real, but not in the game yet
+// (e.g. Blackwing Lair recipes): kept in the file, left off the page until it opens.
 let recipeSources = {};
 try { recipeSources = JSON.parse(fs.readFileSync(path.join(HERE, "recipe-sources.json"), "utf8")); } catch { /* no file: no recipes */ }
 
@@ -402,7 +403,7 @@ async function downloadDetails(slug) {
       name: p.profession?.name ?? "?",
       skill: tier.skill_points ?? 0,
       max: tier.max_skill_points ?? 0,
-      recipes: (tier.known_recipes ?? []).map(r => r.id).filter(id => recipeSources[id]), // only real Forever recipes
+      recipes: (tier.known_recipes ?? []).map(r => r.id).filter(id => recipeSources[id] && !recipeSources[id].hidden), // only real Forever recipes
     };
   };
   return {
@@ -599,7 +600,7 @@ const data = {
   mounts: stat.mounts.map(m => ({ ...m, how: mountSources[m.id]?.how ?? null })),
   // Professions with their real Forever recipes: [{ name, recipes: [{ id, name, cat, spell, how, skill }] }]
   recipeBook: stat.recipes
-    .map(p => ({ name: p.name, recipes: p.recipes.filter(r => recipeSources[r.id]).map(r => ({ ...r, ...recipeSources[r.id], name: r.name })) }))
+    .map(p => ({ name: p.name, recipes: p.recipes.filter(r => recipeSources[r.id] && !recipeSources[r.id].hidden).map(r => ({ ...r, ...recipeSources[r.id], name: r.name })) }))
     .filter(p => p.recipes.length),
   achTree: stat.achTree,
   achievements: stat.achievements,
